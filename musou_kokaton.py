@@ -126,6 +126,7 @@ class Bomb(pg.sprite.Sprite):
         self.rect.centerx = emy.rect.centerx
         self.rect.centery = emy.rect.centery+emy.rect.height//2
         self.speed = 6
+        self.state = "active"  # 爆弾の状態：active or inactive（追加機能3：EMPで無効化）
 
     def update(self):
         """
@@ -265,6 +266,34 @@ class Enemy(pg.sprite.Sprite):
             self.state = "stop"
         self.rect.move_ip(self.vx, self.vy)
 
+class EMP(pg.sprite.Sprite):
+    """
+    追加機能3
+    電磁パルスに関するクラス
+    """
+    def __init__(self, emys: pg.sprite.Group, bombs: pg.sprite.Group, screen: pg.Surface):
+        """
+        発動時に存在する敵機と爆弾を無効化する
+        引数1：Enemyインスタンスのグループ
+        引数2：Bombインスタンスのグループ
+        引数3：画面surface
+        """
+        super().__init__()
+        for emy in emys:
+            emy.interval = float("inf")
+            emy.image = pg.transform.laplacian(emy.image)
+        
+        for bomb in bombs:
+            bomb.speed /= 2
+            bomb.state = "inactive"
+
+        img = pg.Surface((WIDTH, HEIGHT))
+        rct = img.get_rect()
+        pg.draw.rect(img, (255, 255, 0), (0, 0, WIDTH, HEIGHT))
+        img.set_alpha(128) 
+        screen.blit(img, rct)
+        pg.display.update()
+        time.sleep(0.05)
 
 class Score:
     """
