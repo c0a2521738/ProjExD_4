@@ -294,6 +294,20 @@ class EMP(pg.sprite.Sprite):
         screen.blit(img, rct)
         pg.display.update()
         time.sleep(0.05)
+class Gravity(pg.sprite.Sprite):
+    def __init__(self,life:int):
+        super().__init__()
+        self.life  = life
+        self.image = pg.Surface((WIDTH,HEIGHT))
+        pg.draw.rect(self.image,(0,0,0),(0,0,WIDTH,HEIGHT))
+        self.image.set_alpha(200)
+        self.rect = self.image.get_rect()
+    def update(self):
+        self.life -= 1
+        if self.life < 0:
+            self.kill()
+
+
 
 class Score:
     """
@@ -304,7 +318,7 @@ class Score:
     def __init__(self):
         self.font = pg.font.Font(None, 50)
         self.color = (0, 0, 255)
-        self.value = 0
+        self.value = 300
         self.image = self.font.render(f"Score: {self.value}", 0, self.color)
         self.rect = self.image.get_rect()
         self.rect.center = 100, HEIGHT-50
@@ -328,6 +342,9 @@ class Life:
         for i in range(self.num):
             screen.blit(self.img, (WIDTH - 70 -40 *i, HEIGHT -70))
 
+
+
+
 def main():
     pg.display.set_caption("真！こうかとん無双")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -343,6 +360,7 @@ def main():
 
     tmr = 0
     clock = pg.time.Clock()
+    gravities = pg.sprite.Group()
     while True:
             # 現在押されているキーを取得する（こうかとんの移動に使用）
             key_lst = pg.key.get_pressed()
@@ -362,6 +380,17 @@ def main():
                     else:
                         # Spaceのみ：通常のビームを1本発射する
                         beams.add(Beam(bird))
+
+                        screen.blit(bg_img, [0, 0])
+                        
+                if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
+                    if score.value > 200:
+                        gravities.add(Gravity(400))  # 400フレーム発動
+                        score.value -= 200  # スコア消費
+                    
+                    
+                    
+                    
     
             # 背景を描画する
             screen.blit(bg_img, [0, 0])
@@ -396,6 +425,11 @@ def main():
                     pg.display.update()
                     time.sleep(2)
                     return
+            for bomb in pg.sprite.groupcollide(bombs, gravities, True, False).keys():
+                exps.add(Explosion(bomb, 50))
+
+            for emy in pg.sprite.groupcollide(emys, gravities, True, False).keys():
+                exps.add(Explosion(emy, 100))
     
             # 各スプライトの更新と描画
             bird.update(key_lst, screen)
@@ -415,12 +449,69 @@ def main():
             score.update(screen)
 
             life.update(screen)
+            gravities.update()
+            gravities.draw(screen)
 
             # 画面を更新し、フレーム数を進める
             pg.display.update()
             tmr += 1
             clock.tick(50)
   
+        # key_lst = pg.key.get_pressed()
+        # for event in pg.event.get():
+        #     if event.type == pg.QUIT:
+        #         return 0
+        #     if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
+        #         beams.add(Beam(bird))
+        
+
+            # if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
+            #     if score.value > 200:
+            #         gravities.add(Gravity(400))  # 400フレーム発動
+            #         score.value -= 200  # スコア消費
+        # screen.blit(bg_img, [0, 0])
+
+
+        # if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
+        #     emys.add(Enemy())
+
+        # for emy in emys:
+        #     if emy.state == "stop" and tmr%emy.interval == 0:
+        #         # 敵機が停止状態に入ったら，intervalに応じて爆弾投下
+        #         bombs.add(Bomb(emy, bird))
+
+        # for emy in pg.sprite.groupcollide(emys, beams, True, True).keys():  # ビームと衝突した敵機リスト
+        #     exps.add(Explosion(emy, 100))  # 爆発エフェクト
+        #     score.value += 10  # 10点アップ
+        #     bird.change_img(6, screen)  # こうかとん喜びエフェクト
+
+        # for bomb in pg.sprite.groupcollide(bombs, beams, True, True).keys():  # ビームと衝突した爆弾リスト
+        #     exps.add(Explosion(bomb, 50))  # 爆発エフェクト
+        #     score.value += 1  # 1点アップ
+
+        # for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
+        #     bird.change_img(8, screen)  # こうかとん悲しみエフェクト
+        #     score.update(screen)
+        #     pg.display.update()
+        #     time.sleep(2)
+        #     return
+        
+
+        # bird.update(key_lst, screen)
+        # beams.update()
+        # beams.draw(screen)
+        # emys.update()
+        # emys.draw(screen)
+        # bombs.update()
+        # bombs.draw(screen)
+        # exps.update()
+        # exps.draw(screen)
+        # score.update(screen)
+        # gravities.update()
+        # gravities.draw(screen)
+        # pg.display.update()
+        # tmr += 1
+        # clock.tick(50)
 
 
 if __name__ == "__main__":
