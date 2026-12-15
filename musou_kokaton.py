@@ -126,7 +126,7 @@ class Bomb(pg.sprite.Sprite):
         self.rect.centerx = emy.rect.centerx
         self.rect.centery = emy.rect.centery+emy.rect.height//2
         self.speed = 6
-        self.state = "active"  # 爆弾の状態：active or inactive（追加機能3：EMPで無効化）
+        self.state = "active"  # 爆弾の状態：active or inactive
 
     def update(self):
         """
@@ -187,14 +187,14 @@ class NeoBeam:
         戻り値：生成したBeamインスタンスのリスト
         """
         beams = []
-        if self.num <= 0:  # ビームの本数が0以下なら，空のリストを返す
+        if self.num <= 0:
             return beams
         for i in range(self.num):
-            if self.num == 1:  # ビームが1本なら，正面に発射する
+            if self.num == 1:
                 angle = 0
             else:
-                angle = -50+(100/(self.num-1))*i  # -50度から50度の範囲で，発射角度を等間隔に設定
-            beams.append(Beam(self.bird, angle))  # 設定した角度のBeamを，リストに追加
+                angle = -50+(100/(self.num-1))*i
+            beams.append(Beam(self.bird, angle))
         return beams
 
 
@@ -369,24 +369,24 @@ def main():
     clock = pg.time.Clock()
     gravities = pg.sprite.Group()
     while True:
-        key_lst = pg.key.get_pressed()  # 現在押されているキー（こうかとんの移動に使用）
+        key_lst = pg.key.get_pressed()
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return 0
-            if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:  # スペースキー押下でビーム発射
-                if event.mod & pg.KMOD_LSHIFT:  # 左Shift+Space：ビームを5本同時に発射（追加機能6）
+            if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
+                if event.mod & pg.KMOD_LSHIFT:  # 左Shift+Space：5本同時に発射
                     neo_beam = NeoBeam(bird, 5)
                     beams.add(*neo_beam.gen_beams())
-                else:  # Spaceのみ：通常のビームを1本発射
+                else:
                     beams.add(Beam(bird))
-            if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:  # リターンキー押下（追加機能2）
-                if score.value > 200:  # スコアが200より大
-                    gravities.add(Gravity(400))  # 400フレーム発動
-                    score.value -= 200  # スコア消費
-            if event.type == pg.KEYDOWN and event.key == pg.K_e:  # eキー押下（追加機能3）
-                if score.value > 20:  # スコアが20より大
-                    score.value -= 20  # スコア消費
-                    EMP(emys, bombs, screen)  # 電磁パルス発動
+            if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
+                if score.value > 200:
+                    gravities.add(Gravity(400))
+                    score.value -= 200
+            if event.type == pg.KEYDOWN and event.key == pg.K_e:
+                if score.value > 20:
+                    score.value -= 20
+                    EMP(emys, bombs, screen)
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -398,19 +398,19 @@ def main():
                 bombs.add(Bomb(emy, bird))
 
         for emy in pg.sprite.groupcollide(emys, beams, True, True).keys():  # ビームと衝突した敵機リスト
-            exps.add(Explosion(emy, 100))  # 爆発エフェクト
-            score.value += 10  # 10点アップ
-            bird.change_img(6, screen)  # こうかとん喜びエフェクト
+            exps.add(Explosion(emy, 100))                                   # 爆発エフェクト
+            score.value += 10                                               # 10点アップ
+            bird.change_img(6, screen)                                      # こうかとん喜びエフェクト  
 
         for bomb in pg.sprite.groupcollide(bombs, beams, True, True).keys():  # ビームと衝突した爆弾リスト
-            exps.add(Explosion(bomb, 50))  # 爆発エフェクト
-            score.value += 1  # 1点アップ
+            exps.add(Explosion(bomb, 50))                                     # 爆発エフェクト
+            score.value += 1                                                  # 1点アップ
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
-            if bomb.state == "inactive":  # EMPで無効化された爆弾は，起爆せずに消滅（追加機能3）
+            if bomb.state == "inactive":                         # EMPで無効化された爆弾は起爆せずに消滅
                 continue
-            life.num -= 1  # 残機を1減らす（追加機能1）
-            if life.num <= 0:  # 残機が0になったらゲームオーバー
+            life.num -= 1
+            if life.num <= 0:
                 bird.change_img(8, screen)  # こうかとん悲しみエフェクト
                 score.update(screen)
                 life.update(screen)
@@ -419,10 +419,10 @@ def main():
                 return
 
         for bomb in pg.sprite.groupcollide(bombs, gravities, True, False).keys():  # 重力場内の爆弾リスト
-            exps.add(Explosion(bomb, 50))  # 爆発エフェクト
+            exps.add(Explosion(bomb, 50))
 
         for emy in pg.sprite.groupcollide(emys, gravities, True, False).keys():  # 重力場内の敵機リスト
-            exps.add(Explosion(emy, 100))  # 爆発エフェクト
+            exps.add(Explosion(emy, 100))
 
         bird.update(key_lst, screen)
         beams.update()
