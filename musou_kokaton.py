@@ -126,6 +126,7 @@ class Bomb(pg.sprite.Sprite):
         self.rect.centerx = emy.rect.centerx
         self.rect.centery = emy.rect.centery+emy.rect.height//2
         self.speed = 6
+        self.state = "active"  # 爆弾の状態：active or inactive（追加機能3：EMPで無効化）
 
     def update(self):
         """
@@ -222,6 +223,34 @@ class Enemy(pg.sprite.Sprite):
             self.state = "stop"
         self.rect.move_ip(self.vx, self.vy)
 
+class EMP(pg.sprite.Sprite):
+    """
+    追加機能3
+    電磁パルスに関するクラス
+    """
+    def __init__(self, emys: pg.sprite.Group, bombs: pg.sprite.Group, screen: pg.Surface):
+        """
+        発動時に存在する敵機と爆弾を無効化する
+        引数1：Enemyインスタンスのグループ
+        引数2：Bombインスタンスのグループ
+        引数3：画面surface
+        """
+        super().__init__()
+        for emy in emys:
+            emy.interval = float("inf")
+            emy.image = pg.transform.laplacian(emy.image)
+        
+        for bomb in bombs:
+            bomb.speed /= 2
+            bomb.state = "inactive"
+
+        img = pg.Surface((WIDTH, HEIGHT))
+        rct = img.get_rect()
+        pg.draw.rect(img, (255, 255, 0), (0, 0, WIDTH, HEIGHT))
+        img.set_alpha(128) 
+        screen.blit(img, rct)
+        pg.display.update()
+        time.sleep(0.05)
 
 class Score:
     """
@@ -245,7 +274,7 @@ class Score:
 def main():
     pg.display.set_caption("真！こうかとん無双")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
-    bg_img = pg.image.load(f"fig/pg_bg.jpg")
+    bg_img = pg.image.load(f"fig/pg_bg.png")
     score = Score()
 
     bird = Bird(3, (900, 400))
@@ -263,6 +292,11 @@ def main():
                 return 0
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.add(Beam(bird))
+            if (event.type == pg.KEYDOWN) and (event.key == pg.K_e) and (score.value > 20): # 追加機能3
+                # スコアを20消費してEMP発動
+                score.value -= 20
+                EMP(emys,bombs,screen)
+
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -283,12 +317,13 @@ def main():
             score.value += 1  # 1点アップ
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
+            if bomb.state == "inactive":  # EMPで無効化された爆弾は起爆せずに消滅（追加機能3）
+                continue
             bird.change_img(8, screen)  # こうかとん悲しみエフェクト
             score.update(screen)
             pg.display.update()
             time.sleep(2)
             return
-
         bird.update(key_lst, screen)
         beams.update()
         beams.draw(screen)
