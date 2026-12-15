@@ -324,6 +324,7 @@ def main():
             pg.display.update()
             time.sleep(2)
             return
+
         bird.update(key_lst, screen)
         beams.update()
         beams.draw(screen)
